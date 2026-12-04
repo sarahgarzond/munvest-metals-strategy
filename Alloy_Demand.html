@@ -45,22 +45,22 @@ const sectors = {
 "New specialty chemical plants|Petrochemical capacity added|Fertiliser capacity added|Chlorine processing capacity|Acid production capacity|Battery refining capacity|High temperature processes|Highly corrosive processes|Equipment using upgraded alloys|Reactors and exchangers replaced",
 "Alloy C276;Reactors and vessels;0,3,4,7,8,9|Alloy 625;Heat exchanger tubing;1,6,7,8,9|316L stainless;Tanks and pipes;0,1,2,5,9|Titanium Grade 7;Heat exchanger tubing;3,4,7,8,9|Alloy 825;Acid service piping;4,5,7,8|904L stainless;Acid service vessels;4,7,8|Duplex 2205;Process piping;1,2,5,9|Zirconium 702;Corrosion resistant vessels;4,7,8,9"],
 "Aviation": [
-"Narrow body aircraft delivered|Wide body aircraft delivered|Regional aircraft delivered|Business jets delivered|Helicopters delivered|Spare engines ordered|Engine overhauls|New high temperature engines|Titanium per aircraft|Metal structures switching to composites",
-"Alloy 718;Turbine discs;0,1,2,3,4,5,6|René 80;Turbine blades;0,1,2,4,5,6,7|CMSX 4;Turbine blades;1,5,6,7|Ti 6Al 4V;Compressor and airframe parts;0,1,2,3,4,8|7075 aluminium;Airframe structure;0,1,2,3,4,~9|2024 aluminium;Airframe skins;0,1,2,3,4,~9|7050 aluminium;Structural forgings;0,1,3,~9|Ti 6 2 4 2;Hot compressor parts;0,1,5,6,7"],
+"Narrow body aircraft delivered|Wide body aircraft delivered|Titanium per aircraft|Superalloy per engine set",
+"Titanium alloys (Ti 6Al 4V, Ti 6 2 4 2);Airframe and engine parts, new aircraft;0*0.588,1*0.412,2*1;25547;t/yr;2026 model: deliveries x Argus Ti intensity (12.5 t NB, 40 t WB)|Nickel superalloys (Alloy 718, René 80, CMSX 4);Engine hot section, new engines;0*0.670,1*0.330,3*1;4824;t/yr;2026 model: deliveries x engine superalloy (2.69 t NB, 6.04 t WB)"],
 "Medical": [
 "Hip replacements|Knee replacements|Repeat joint surgeries|Dental implants placed|Spinal fusion procedures|Fracture surgeries|Procedures using self expanding stents|Heart valve procedures|Surgical instruments produced|Implants switching to titanium",
 "Ti 6Al 4V ELI;Joint stems and fixation;0,1,2,4,5,9|Titanium Grade 4;Dental implant fixtures;3,9|CoCrMo F75;Joint bearing surfaces;0,1,2,~9|Nitinol;Stents and valve frames;6,7|316L stainless;Fixation hardware;4,5,~9|Custom 455;Surgical instruments;8|17 4 PH stainless;Surgical instruments;8|Ti 6Al 7Nb;Orthopaedic implants;0,2,4,5,9"],
 "Defence": [
-"Military aircraft orders|Military aircraft engine overhauls|Military fleet vehicle orders|Naval vessels ordered|Naval vessel refits|Military communications equipment orders|Vehicle fleet servicing|Logistics facility upgrades|Aircraft airframe maintenance|Replacement electrical connectors",
-"Nickel superalloys;Aircraft engine inventory;0,1|Titanium alloys;Aircraft maintenance and production;0,8|High strength steels;Vehicle fleet demand;2,6|Marine steels;Shipbuilding and refits;3,4|Duplex stainless steels;Marine service equipment;3,4|Copper nickel alloys;Ship piping inventory;3,4|High strength copper alloys;Electrical connector inventory;5,7,9|Structural aluminium alloys;Vehicle and facility demand;2,6,7"]
+"Munitions output|Missile and military aircraft output|Naval shipbuilding",
+"Tungsten (heavy alloys, carbide);Penetrators, munitions and missile parts;0*0.7,1*0.3;17865;t/yr;Meticulous Research, Defence Critical Minerals Market (2026)|Titanium alloys;Military aircraft and naval systems;1*0.8,2*0.2;100;index;Index 2026 = 100, segment weights from scenario model|Nickel superalloys;Military jet engines and missiles;1*1;100;index;Index 2026 = 100|Niobium C103;Missile and hypersonic propulsion;1*1;100;index;Index 2026 = 100|Marine nickel alloys (625, Monel, Cu Ni);Naval piping and seawater systems;2*1;100;index;Index 2026 = 100|High strength steels;Shell bodies and hulls;0*0.5,2*0.5;100;index;Index 2026 = 100"]
 };
 
 const data = Object.entries(sectors).map(([name, [drivers, alloys]]) => ({
   name,
   drivers: drivers.split('|'),
   alloys: alloys.split('|').map(row => {
-    const [grade, use, links] = row.split(';');
-    return {grade, use, links: links.split(','), baseline: 1000};
+    const [grade, use, links, base, unit, source] = row.split(';');
+    return {grade, use, links: links.split(','), baseline: base ? Number(base) : 1000, unit: unit || 't/yr', source: source || ''};
   }),
   changes: Array(10).fill(0)
 }));
@@ -73,14 +73,16 @@ const tonnes = new Intl.NumberFormat('en', {maximumFractionDigits: 1});
 
 function update() {
   const {alloys, changes} = data[active];
-  alloys.forEach(({links, baseline}, i) => {
+  alloys.forEach(({links, baseline, unit}, i) => {
+    const weighted = links.some(link => link.includes('*'));
     const change = links.reduce((sum, link) => {
-      const inverse = link.startsWith('~');
-      const value = changes[Number(inverse ? link.slice(1) : link)];
-      return sum + (inverse ? -value : value);
-    }, 0) / links.length;
+      const [ref, w] = link.split('*');
+      const inverse = ref.startsWith('~');
+      const value = changes[Number(inverse ? ref.slice(1) : ref)];
+      return sum + (inverse ? -value : value) * (w ? Number(w) : 1);
+    }, 0) / (weighted ? 1 : links.length);
     const demand = Math.max(0, baseline * (1 + change / 100));
-    byId('demand' + i).textContent = tonnes.format(demand) + ' t/yr';
+    byId('demand' + i).textContent = tonnes.format(demand) + ' ' + unit;
   });
 }
 
@@ -91,8 +93,8 @@ function show(index) {
   byId('drivers').innerHTML = sector.drivers.map((label, i) =>
     `<div class="driver"><label for="driver${i}">${label}</label><output for="driver${i}" id="change${i}"></output><input id="driver${i}" type="range" min="-100" max="200" step="1" value="${sector.changes[i]}"></div>`
   ).join('');
-  byId('alloys').innerHTML = sector.alloys.map(({grade, use, baseline}, i) =>
-    `<article class="card"><strong>${grade}</strong><span class="use">${use}</span><output class="demand" id="demand${i}" aria-label="${grade} scenario demand"></output><label>Baseline <input type="number" min="0" step="any" value="${baseline}" id="base${i}" aria-label="${grade} baseline in tonnes per year"> t/yr</label></article>`
+  byId('alloys').innerHTML = sector.alloys.map(({grade, use, baseline, unit, source}, i) =>
+    `<article class="card"><strong>${grade}</strong><span class="use">${use}</span><output class="demand" id="demand${i}" aria-label="${grade} scenario demand"></output><label>Baseline <input type="number" min="0" step="any" value="${baseline}" id="base${i}" aria-label="${grade} baseline in ${unit}"> ${unit}</label>${source ? `<span class="use">${source}</span>` : ''}</article>`
   ).join('');
   sector.drivers.forEach((_, i) => {
     const slider = byId('driver' + i);
