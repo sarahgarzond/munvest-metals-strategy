@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<title>Alloy Demand Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Michroma&display=swap">
+<style>
+:root{
+  --bg:#e6e6e3; --panel:#f3f3f1; --panel2:#ececea; --ink:#111214; --muted:#6f7275; --faint:#a9abad; --line:#d2d2ce;
+  --accent:#2f37f5; --accent-soft:rgba(47,55,245,.12); --dash:#9fa2a5;
+  --f:"Geist","Helvetica Neue",Arial,system-ui,sans-serif; --title:"Michroma","Geist",Arial,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0a0b; --panel:#141416; --panel2:#1b1b1e; --ink:#ededeb; --muted:#9a9c9f; --faint:#55585b; --line:#28292c;
+  --accent:#6b72ff; --accent-soft:rgba(107,114,255,.16); --dash:#5b5e62; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0a0b; --panel:#141416; --panel2:#1b1b1e; --ink:#ededeb; --muted:#9a9c9f; --faint:#55585b; --line:#28292c;
+  --accent:#6b72ff; --accent-soft:rgba(107,114,255,.16); --dash:#5b5e62; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--f);font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#0a0a0b;z-index:10}
+.page>*{min-width:0}
+.page{max-width:1440px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-right,0px)) 40px max(12px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cap{font-size:11.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase}
+.muted{color:var(--muted)}
+.panel{background:var(--panel);position:relative;overflow:hidden}
+
+/* ── HERO (Orvion-style photo panel) ── */
+.hero{background:#0b0b0c;color:#f2f2f0;min-height:clamp(560px,86vh,860px);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);isolation:isolate}
+.hero .photo{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transition:opacity .5s ease;filter:contrast(1.05)}
+.hero .photo.fade{opacity:0}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,8,9,.88) 0%,rgba(8,8,9,.45) 30%,rgba(8,8,9,.2) 48%,rgba(8,8,9,.15) 60%,rgba(8,8,9,.85) 100%)}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:#0b0b0c;color:#f2f2f0;display:flex;align-items:stretch;gap:0;min-height:56px}
+.logo{font-family:var(--title);font-size:12px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;padding:0 22px;border-right:1px solid #232427}
+.tabs{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;background:none;border:0;border-right:1px solid #232427;padding:9px 16px;color:rgba(242,242,240,.55);display:grid;gap:1px;text-align:left;white-space:nowrap;position:relative}
+.tabs button .n{font-size:10.5px;letter-spacing:.08em;color:rgba(242,242,240,.4)}
+.tabs button .nm{font-size:13.5px;font-weight:500}
+.tabs button .st{position:absolute;top:10px;right:10px;width:5px;height:5px;border-radius:50%;background:#55585b}
+.tabs button .st.on{background:var(--accent)}
+.tabs button:hover{color:#fff;background:#141416}
+.tabs button[aria-current="true"]{color:#0b0b0c;background:#f2f2f0}
+.tabs button[aria-current="true"] .n{color:#6f7275}
+.topbar .tools{display:flex;align-items:center;gap:8px;padding:0 14px;border-left:1px solid #232427}
+.theme{background:none;border:1px solid rgba(242,242,240,.3);color:#f2f2f0;padding:5px 11px;border-radius:2px}
+.legendbar{font-size:11px;color:rgba(242,242,240,.5);display:flex;gap:10px;align-items:center;white-space:nowrap}
+.legendbar i{width:5px;height:5px;border-radius:50%;display:inline-block;margin-right:4px;background:var(--accent)}
+.legendbar i.off{background:#55585b}
+.title{padding:26px 26px 0;align-self:start}
+.title h1{margin:0;font-family:var(--title);font-weight:400;line-height:1.02;letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.title h1 span{display:block;width:max-content;max-width:none;white-space:nowrap;padding-right:.04em;color:#f4f4f2}
+.title h1 span + span{align-self:flex-end}
+.hfoot{display:grid;grid-template-columns:minmax(0,320px) 1fr auto;gap:24px;align-items:end;padding:0 26px 24px}
+.mission h3{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.mission p{margin:0;font-size:13.5px;line-height:1.45;color:rgba(242,242,240,.75)}
+.hstat{justify-self:end;text-align:right}
+.hstat b{display:block;font-size:clamp(34px,4vw,56px);font-weight:500;letter-spacing:-.04em;line-height:1}
+.hstat span{color:rgba(242,242,240,.6)}
+.credit{position:absolute;right:26px;bottom:6px;font-size:10px;color:rgba(242,242,240,.45)}
+.credit a{color:inherit}
+.arrows{display:flex;gap:6px}
+.arrows button{width:40px;height:40px;border:1px solid rgba(242,242,240,.35);background:rgba(10,10,11,.35);color:#f2f2f0;border-radius:2px;font-size:16px}
+
+/* ── statement ── */
+.about{padding:56px 26px 48px}
+.about .tagline{text-align:center;margin-bottom:22px}
+.about h2{margin:0 auto;max-width:1060px;font-size:clamp(26px,3.3vw,46px);font-weight:500;line-height:1.02;letter-spacing:-.03em;text-transform:uppercase;padding-left:24%;text-indent:-24%;text-wrap:pretty}
+.about .body{display:grid;grid-template-columns:1fr minmax(0,440px);margin:26px auto 0;max-width:1060px}
+.about .body p{grid-column:2;margin:0;color:var(--muted);font-size:14px}
+
+/* ── KPI cards with dashed corners (Orvion) ── */
+.kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kcard{background:var(--panel);min-height:210px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.kcard::before{content:"";position:absolute;inset:6px;border:1px dashed var(--dash);pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) top left/14px 14px no-repeat,linear-gradient(#000 0 0) top right/14px 14px no-repeat,linear-gradient(#000 0 0) bottom left/14px 14px no-repeat,linear-gradient(#000 0 0) bottom right/14px 14px no-repeat;
+  mask:linear-gradient(#000 0 0) top left/14px 14px no-repeat,linear-gradient(#000 0 0) top right/14px 14px no-repeat,linear-gradient(#000 0 0) bottom left/14px 14px no-repeat,linear-gradient(#000 0 0) bottom right/14px 14px no-repeat}
+.kcard b{font-size:clamp(40px,4.4vw,64px);font-weight:500;letter-spacing:-.05em;line-height:.95}
+.kcard b small{font-size:.3em;letter-spacing:0;color:var(--muted);margin-left:6px;font-weight:500}
+.kcard b.acc{color:var(--accent)}
+
+/* ── data analysis cards (Medical-arm deck) ── */
+.analysis{padding:26px}
+.ahead{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:22px}
+.ahead h2,.sec h2,.cat h2,footer h2{font-family:var(--title)!important;font-weight:400!important;text-transform:uppercase;letter-spacing:-.01em!important}
+.ahead h2,.sec h2{margin:0;font-size:clamp(17px,1.6vw,22px);line-height:1.2}
+.ahead p{margin:0;max-width:340px;text-align:right;color:var(--muted);font-size:13px}
+.acards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.acard{padding:16px 16px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.acard:last-child{border-right:0}
+.acard .t{font-size:13px;font-weight:500}
+.acard svg{width:100%;height:96px;display:block;overflow:visible}
+.acard .pc{font-size:clamp(28px,2.6vw,38px);font-weight:500;letter-spacing:-.04em;display:flex;align-items:baseline;gap:6px}
+.acard .pc i{font-style:normal;font-size:.6em;color:var(--accent)}
+.acard .pc i.dn{color:var(--muted)}
+.acard .sub{font-size:12px;color:var(--muted)}
+.bars{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+.brow{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 120px;gap:16px;align-items:center;font-size:13.5px}
+.btrack{height:14px;position:relative;background:var(--panel2)}
+.bbase{position:absolute;inset:0 auto 0 0;background:var(--faint);opacity:.55}
+.bnow{position:absolute;left:0;top:4px;bottom:4px;background:var(--accent)}
+.brow .v{text-align:right;font-weight:500}
+
+/* ── two-column working panels ── */
+.duo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px}
+.sec{padding:26px}
+.sec .lead{color:var(--muted);font-size:13.5px;margin:10px 0 22px;max-width:46ch}
+.scen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:24px}
+.sbtn{background:var(--panel2);border:1px solid transparent;padding:12px 14px;text-align:left;display:grid;gap:3px;border-radius:2px}
+.sbtn .k{font-size:11.5px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.sbtn .l{font-weight:500;line-height:1.25}
+.sbtn[aria-pressed="true"]{background:var(--accent);color:#fff}
+.sbtn[aria-pressed="true"] .k{color:rgba(255,255,255,.75)}
+.drv{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:2px 12px;padding:14px 0;border-top:1px solid var(--line);align-items:center}
+.drv label{font-size:14px;font-weight:500}
+.drv output{text-align:right;font-weight:500;font-size:15px}
+.drv.moved output{color:var(--accent)}
+.drv input{grid-column:1/-1;width:100%;margin:8px 0 0;-webkit-appearance:none;appearance:none;height:16px;background:transparent}
+.drv input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--ink) var(--p,33%),var(--line) var(--p,33%))}
+.drv input::-moz-range-track{height:2px;background:var(--line)}
+.drv input::-moz-range-progress{height:2px;background:var(--ink)}
+.drv input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--ink);border:0;margin-top:-5px;border-radius:0}
+.drv input::-moz-range-thumb{width:12px;height:12px;background:var(--ink);border:0;border-radius:0}
+.drv.moved input::-webkit-slider-thumb{background:var(--accent)}
+.drv.moved input::-moz-range-thumb{background:var(--accent)}
+.dval{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:2px}
+.sdesc{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin:-12px 0 20px;min-height:2.6em}
+.how{font-size:12.5px;line-height:1.45;color:var(--muted);background:var(--panel2);padding:10px 12px}
+.how b{color:var(--ink);font-weight:500}
+.note{border-left:2px solid var(--accent);padding:8px 12px;font-size:13px;color:var(--muted);background:var(--accent-soft);margin:0 0 18px}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:0;font-size:13px}
+
+#drivers-sec.solo #drivers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+@media (max-width:800px){#drivers-sec.solo #drivers{grid-template-columns:1fr}}
+/* big chart */
+.ctabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}
+.ctab{background:var(--panel2);border:0;padding:7px 12px;font-size:13px;border-radius:2px}
+.ctab[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+#big{width:100%;height:auto;display:block;overflow:visible}
+#big text{font-family:var(--f);fill:var(--muted);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.legend span{display:flex;gap:7px;align-items:center}
+.legend i{width:16px;height:2px;background:currentColor;display:block}
+
+/* catalogue */
+.cat{padding:26px}
+.chead{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px;gap:20px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.item{display:flex;flex-direction:column;gap:12px;min-width:0}
+.item .box{background:var(--panel2);aspect-ratio:4/3;position:relative;display:flex;align-items:flex-end;padding:14px;overflow:hidden}
+.item .box b{font-size:clamp(30px,2.8vw,42px);font-weight:500;letter-spacing:-.05em;line-height:1}
+.item .box b small{font-size:.32em;letter-spacing:0;color:var(--muted);margin-left:5px}
+.item .box .chg{position:absolute;top:12px;right:14px;font-size:13px;font-weight:500}
+.item .box .chg.up{color:var(--accent)}
+.item .box .src{position:absolute;top:12px;left:14px}
+.item .box .fillbar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);transition:width .25s}
+.item .no{font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.item h4{margin:2px 0 0;font-size:15.5px;font-weight:500;line-height:1.2;letter-spacing:-.01em}
+.item .use{font-size:13px;color:var(--muted)}
+.item .meta{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px;font-size:12.5px}
+.item .meta div{display:flex;justify-content:space-between;gap:12px}
+.item .meta span:last-child{text-align:right;color:var(--muted)}
+.item input{width:90px;text-align:right;border:0;border-bottom:1px dashed var(--faint);background:transparent;font-weight:500}
+
+footer.panel{padding:26px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px;font-size:13px;color:var(--muted)}
+footer ol{margin:0;padding-left:18px;display:grid;gap:5px}
+footer a{color:inherit}
+footer h2{margin:0;color:var(--ink);font-size:20px}
+
+@media (max-width:1100px){
+  .legendbar{display:none}
+  .kgrid,.acards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .acard:nth-child(2){border-right:0}.acard:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .duo{grid-template-columns:1fr}
+  footer.panel{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .page{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));gap:8px}
+  .logo{display:none}
+  .title,.hfoot,.about,.analysis,.sec,.cat,footer.panel{padding-left:16px;padding-right:16px}
+  .hfoot{grid-template-columns:1fr auto}.hstat{display:none}
+  .about h2{padding-left:10%;text-indent:-10%}.about .body{grid-template-columns:1fr}.about .body p{grid-column:1}
+  .ahead{flex-direction:column}.ahead p{text-align:left}
+  .kgrid{gap:8px}.kcard{min-height:150px;padding:14px}
+  .brow{grid-template-columns:1fr 90px}.brow .btrack{grid-column:1/-1;grid-row:2}
+  .scen{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+
+<div class="page">
+<nav class="topbar" aria-label="Industries">
+  <span class="logo">Münvest Atlas</span>
+  <div class="tabs" id="inds"></div>
+  <div class="tools"><span class="legendbar"><span><i></i>Sourced</span><span><i class="off"></i>Illustrative</span></span><button class="theme cap" id="theme">Dark</button></div>
+</nav>
+<header class="panel hero">
+  <div class="photo" id="photo"></div>
+  <div class="title"><h1 id="h1"></h1></div>
+  <div class="hfoot">
+    <div class="mission"><h3 id="mtitle"></h3><p id="mtext"></p></div>
+    <div class="hstat" id="hstat"></div>
+    <div class="arrows"><button id="prev" aria-label="Previous industry">←</button><button id="next" aria-label="Next industry">→</button></div>
+  </div>
+  <div class="credit" id="credit"></div>
+</header>
+
+<section class="panel about">
+  <div class="tagline cap muted" id="tagline"></div>
+  <h2 id="statement"></h2>
+  <div class="body"><p id="stbody"></p></div>
+</section>
+
+<div class="kgrid" id="kgrid"></div>
+
+<section class="panel analysis">
+  <div class="ahead"><h2 id="atitle">Demand analysis</h2><p id="anote"></p></div>
+  <div id="analysis"></div>
+</section>
+
+<div class="duo">
+  <section class="panel sec" id="drivers-sec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Drivers</h2><button class="reset" id="reset">Reset to 2026</button></div>
+    <p class="lead" id="dlead">Pick a scenario or move a driver. Values are % change from 2026.</p>
+    <div class="note" id="dnote" hidden></div>
+    <div class="scen" id="scen"></div><p class="sdesc" id="sdesc"></p>
+    <div id="drivers"></div>
+  </section>
+  <section class="panel sec" id="paths-sec">
+    <h2>Scenario paths, 2026–2035</h2>
+    <p class="lead" id="plead"></p>
+    <div class="ctabs" id="ctabs"></div>
+    <svg id="big" viewBox="0 0 720 360" role="img" aria-label="Scenario paths chart"></svg>
+    <div class="legend" id="legend"></div>
+  </section>
+</div>
+
+<section class="panel cat">
+  <div class="chead"><h2 style="margin:0;font-size:clamp(17px,1.6vw,22px)">Alloy catalogue</h2><span class="cap muted" id="ccount"></span></div>
+  <div class="items" id="items"></div>
+</section>
+
+<footer class="panel" id="sources">
+  <h2>Sources</h2>
+  <div>
+    <p style="margin-top:0">Aviation and Defence use the team's scenario model. The other industries use illustrative 1,000 t/yr baselines from the shared prototype. Demand = baseline × (1 + weighted driver change).</p>
+    <ol>
+      <li>Airbus Global Market Forecast 2025 — 42,450 new aircraft to 2044, single-aisle / wide-body mix</li>
+      <li>Airbus and Boeing 2026 delivery targets — start point ≈1,465 aircraft; Airbus Global Services Forecast — MRO +3.8% a year</li>
+      <li>Argus Metals — titanium per aircraft: 12.5 t single-aisle, 40 t wide-body</li>
+      <li>CFM LEAP-1A (2,990 kg), Rolls-Royce Trent XWB-84 (7,277 kg), GE GEnx-1B (6,147 kg) — engine superalloy content</li>
+      <li><a href="https://www.meticulousresearch.com/product/defence-critical-minerals-market-6974" target="_blank" rel="noopener">Meticulous Research, Defence Critical Minerals Market</a> — defence tungsten 17,865 t (2026)</li>
+      <li>SIPRI, NATO, EU ReArm Europe / SAFE, Rheinmetall and ATI filings — munitions, missile and aircraft growth</li>
+      <li><a href="https://www.cbo.gov/publication/62884" target="_blank" rel="noopener">CBO, Navy FY2027 Shipbuilding Plan</a>; <a href="https://shephardmedia.com/news/naval-warfare/european-navies-line-up-1058-billion-in-unawarded-shipbuilding-contracts-for-2026/" target="_blank" rel="noopener">Shephard, European naval contracts</a> — naval segment</li>
+      <li>Photos: Unsplash (free licence), photographers credited on each industry.</li>
+    </ol>
+  </div>
+</footer>
+</div>
+
+<script>
+const sectors = {
+"Automotive": [
+"Battery electric cars|Plug in hybrids|Conventional hybrids|Petrol and diesel vehicles|Electric trucks and buses|SUV and pickup production|Motors per electric vehicle|Aluminium per battery enclosure|Vehicles using hot stamped steel|Turbocharged engines",
+"NOES motor steel;Traction motor laminations;0,1,2,4,6|AA 6063;Battery enclosure rails;0,1,4,7|AA 6082;Battery enclosure frames;0,1,4,7|A356;Cast wheels;0,1,2,3,5|22MnB5;Crash structures;0,1,2,3,5,8|AA 2618;Forged pistons;1,2,3,9|Alloy 751;Exhaust valves;1,2,3,9|C7025;Electrical connectors;0,1,2,4"],
+"Oil and Gas": [
+"New wells|Deepwater projects|High pressure wells|Sour gas wells|New subsea pipelines|LNG liquefaction capacity|LNG carriers built|Refinery upgrades|New offshore platforms|Equipment replacements",
+"Alloy 625;Clad linepipe;1,3,4,8,9|Alloy 825;Corrosion resistant tubing;0,2,3,7,9|Duplex 2205;Subsea process pipe;1,4,8,9|Super duplex 2507;Seawater systems;1,8,9|Alloy 718;Downhole components;0,2,3|Invar 36;LNG tank membranes;5,6|9% nickel steel;LNG storage tanks;5|316L stainless;Process piping;5,7,8,9"],
+"Energy Technology": [
+"New large nuclear reactors|New small modular reactors|Nuclear fuel replacements|Steam generator replacements|Gas turbines installed|Turbine part replacements|High temperature gas turbines|High temperature steam capacity|Geothermal wells|Waste to energy plants",
+"Alloy 690;Steam generator tubes;0,1,3|Zircaloy 4;Fuel cladding;0,1,2|Alloy 617;Combustor liners;4,5,6|Alloy 740H;High temperature steam piping;7|Alloy 625;Corrosion resistant tubing and overlays;8,9|Alloy 718;Turbine discs;4,5,6|Grade 91 steel;Steam piping;7|316L stainless;Auxiliary piping;0,1,8,9"],
+"Electronics": [
+"Smartphones produced|OLED panels produced|Average OLED panel area|New OLED mask lines|Semiconductor packages produced|Packages using metal leadframes|Servers produced|Power modules produced|Connectors per device|Connectors using high strength alloys",
+"Invar 36;OLED deposition masks;1,2,3|C7025;Connector spring contacts;0,6,8,9|C194;Leadframes;4,5,7|C151;Leadframes;4,5|C17200;Spring contacts;6,8,9|C52100;Connector terminals;0,6,8|Alloy 42;Precision leadframes;4,5|CuCrZr;Production welding electrodes;0,7"],
+"Chemical Processing": [
+"New specialty chemical plants|Petrochemical capacity added|Fertiliser capacity added|Chlorine processing capacity|Acid production capacity|Battery refining capacity|High temperature processes|Highly corrosive processes|Equipment using upgraded alloys|Reactors and exchangers replaced",
+"Alloy C276;Reactors and vessels;0,3,4,7,8,9|Alloy 625;Heat exchanger tubing;1,6,7,8,9|316L stainless;Tanks and pipes;0,1,2,5,9|Titanium Grade 7;Heat exchanger tubing;3,4,7,8,9|Alloy 825;Acid service piping;4,5,7,8|904L stainless;Acid service vessels;4,7,8|Duplex 2205;Process piping;1,2,5,9|Zirconium 702;Corrosion resistant vessels;4,7,8,9"],
+"Aviation": [
+"Narrow body aircraft delivered|Wide body aircraft delivered|Titanium per aircraft|Superalloy per engine set",
+"Titanium alloys (Ti 6Al 4V, Ti 6 2 4 2);Airframe and engine parts, new aircraft;0*0.588,1*0.412,2*1;25547;t/yr;2026 model: deliveries x Argus Ti intensity (12.5 t NB, 40 t WB)|Nickel superalloys (Alloy 718, René 80, CMSX 4);Engine hot section, new engines;0*0.670,1*0.330,3*1;4824;t/yr;2026 model: deliveries x engine superalloy (2.69 t NB, 6.04 t WB)"],
+"Medical": [
+"Hip replacements|Knee replacements|Repeat joint surgeries|Dental implants placed|Spinal fusion procedures|Fracture surgeries|Procedures using self expanding stents|Heart valve procedures|Surgical instruments produced|Implants switching to titanium",
+"Ti 6Al 4V ELI;Joint stems and fixation;0,1,2,4,5,9|Titanium Grade 4;Dental implant fixtures;3,9|CoCrMo F75;Joint bearing surfaces;0,1,2,~9|Nitinol;Stents and valve frames;6,7|316L stainless;Fixation hardware;4,5,~9|Custom 455;Surgical instruments;8|17 4 PH stainless;Surgical instruments;8|Ti 6Al 7Nb;Orthopaedic implants;0,2,4,5,9"],
+"Defence": [
+"Munitions output|Missile and military aircraft output|Naval shipbuilding",
+"Tungsten (heavy alloys, carbide);Penetrators, munitions and missile parts;0*0.7,1*0.3;17865;t/yr;Meticulous Research, Defence Critical Minerals Market (2026)|Titanium alloys;Military aircraft and naval systems;1*0.8,2*0.2;100;index;Index 2026 = 100, segment weights from scenario model|Nickel superalloys;Military jet engines and missiles;1*1;100;index;Index 2026 = 100|Niobium C103;Missile and hypersonic propulsion;1*1;100;index;Index 2026 = 100|Marine nickel alloys (625, Monel, Cu Ni);Naval piping and seawater systems;2*1;100;index;Index 2026 = 100|High strength steels;Shell bodies and hulls;0*0.5,2*0.5;100;index;Index 2026 = 100"]
+};
+
+const TS = {"Aviation":{"S1":{"deliveries":[1465,1684,1903,2122,2165,2208,2252,2297,2343,2390],"Ti":[25547,29526,33546,37608,38562,39334,40120,40923,41741,42576],"Ni":[4824,5564,6310,7061,7227,7371,7519,7669,7822,7979],"MRO":[100.0,103.8,107.8,111.9,116.2,120.6,125.2,130.0,135.0,140.1]},"S2":{"deliveries":[1465,1684,1903,2122,2165,2208,2252,2297,2343,2390],"Ti":[25547,29526,33546,37608,39290,40818,42392,44012,45680,47397],"Ni":[4824,5564,6310,7061,7227,7371,7519,7669,7822,7979],"MRO":[100.0,103.8,107.8,111.9,116.2,120.6,125.2,130.0,135.0,140.1]},"S3":{"deliveries":[1465,1559,1653,1747,1841,1935,2029,2122,2165,2208],"Ti":[25547,27330,29132,30951,32787,34460,36133,37806,38562,39334],"Ni":[4824,5151,5480,5811,6144,6458,6772,7085,7227,7371],"MRO":[100.0,105.4,111.0,117.0,123.3,129.9,136.9,144.3,149.8,155.5]},"S4":{"deliveries":[1465,1559,1653,1747,1841,1935,2029,2122,2165,2208],"Ti":[25547,27330,29132,30951,33406,35761,38179,40660,42201,43788],"Ni":[4824,5151,5480,5811,6144,6458,6772,7085,7227,7371],"MRO":[100.0,105.4,111.0,117.0,123.3,129.9,136.9,144.3,149.8,155.5]}},"Defence":{"D1":{"W":[17865,19132,20489,21943,23501,25170,26959,28876,30930,33131],"Ti":[100.0,107.0,114.5,122.6,132.4,143.0,154.5,166.8,180.2,194.6],"Ni":[100.0,108.0,116.6,126.0,136.0,146.9,158.7,171.4,185.1,199.9],"Nb":[100.0,108.0,116.6,126.0,136.0,146.9,158.7,171.4,185.1,199.9],"Marine":[100.0,103.0,106.1,109.3,118.0,127.5,137.7,148.7,160.6,173.4],"Steel":[100.0,104.8,110.0,115.4,123.8,132.9,142.6,153.1,164.3,176.3]},"D2":{"W":[17865,25916,27746,29707,31807,32946,34090,35233,36372,37498],"Ti":[100.0,128.6,137.9,147.8,159.7,168.8,178.3,188.3,198.7,209.6],"Ni":[100.0,135.0,145.8,157.5,170.1,179.1,188.4,198.2,208.2,218.6],"Nb":[100.0,135.0,145.8,157.5,170.1,179.1,188.4,198.2,208.2,218.6],"Marine":[100.0,103.0,106.1,109.3,118.0,127.5,137.7,148.7,160.6,173.4],"Steel":[100.0,126.2,132.7,139.7,149.7,157.1,164.7,172.7,181.1,189.8]},"D3":{"W":[17865,18329,18808,19300,19806,20328,20865,21418,21987,22573],"Ti":[100.0,103.8,107.7,111.8,116.1,120.5,126.3,132.3,138.7,145.4],"Ni":[100.0,104.0,108.2,112.5,117.0,121.7,126.5,131.6,136.9,142.3],"Nb":[100.0,104.0,108.2,112.5,117.0,121.7,126.5,131.6,136.9,142.3],"Marine":[100.0,103.0,106.1,109.3,112.6,115.9,125.2,135.2,146.0,157.7],"Steel":[100.0,102.5,105.1,107.7,110.4,113.2,118.9,125.0,131.6,138.6]},"D4":{"W":[17865,21438,21989,22557,23140,23315,23486,23654,23819,23980],"Ti":[100.0,112.1,116.4,120.8,125.5,129.0,133.9,138.9,144.2,149.7],"Ni":[100.0,114.4,119.0,123.7,128.7,132.3,136.0,139.8,143.7,147.7],"Nb":[100.0,114.4,119.0,123.7,128.7,132.3,136.0,139.8,143.7,147.7],"Marine":[100.0,103.0,106.1,109.3,112.6,115.9,125.2,135.2,146.0,157.7],"Steel":[100.0,112.7,115.5,118.3,121.2,122.8,127.4,132.2,137.5,143.1]}}};
+const PHOTO = {"aviation": {"src": "assets/atlas/aviation.webp", "id": "dqrwTvNAAH0", "by": "Joao", "pos": "center"}, "defence": {"src": "assets/atlas/defence.webp", "id": "CDJSUJRYd40", "by": "Jay Rembert", "pos": "center 40%"}, "oil-and-gas": {"src": "assets/atlas/oil-and-gas.webp", "id": "j1Uvxlp5FCI", "by": "Alexandre Daoust", "pos": "center 60%"}, "energy-technology": {"src": "assets/atlas/energy-technology.webp", "id": "vEZH5p6GuIo", "by": "Wolfgang Weiser", "pos": "center 70%"}, "electronics": {"src": "assets/atlas/electronics.webp", "id": "eGGFZ5X2LnA", "by": "Igor Omilaev", "pos": "center"}, "chemical-processing": {"src": "assets/atlas/chemical-processing.webp", "id": "xD5SWy7hMbw", "by": "Crystal Kwok", "pos": "center"}, "automotive": {"src": "assets/atlas/automotive.webp", "id": "Qy8Y8RBWovk", "by": "Adhitya Sibikumar", "pos": "center 35%"}, "medical": {"src": "assets/atlas/medical.webp", "id": "EBuxfjIxKcA", "by": "Andreea Rus", "pos": "center 62%"}};
+const YEARS = Array.from({length:10},(_,i)=>2026+i);
+const presets = {
+  Aviation:{list:[["S1","Ramp-up success",[60.5,75.7,0,0]],["S2","Light and fast",[60.5,75.7,18.7,0]],["S3","Old fleet holds",[48.3,62.4,0,0]],["S4","Shift but cannot build",[48.3,62.4,17.3,0]]],
+    metrics:[["deliveries","Aircraft deliveries","aircraft"],["Ti","Titanium alloys","t"],["Ni","Nickel superalloys","t"],["MRO","Engine MRO activity","index"]],
+    plead:"Yearly demand from the delivery model. S2 and S4 shift to more titanium per aircraft; S3 and S4 reach the long-run build rate four years later."},
+  Defence:{list:[["D1","Orderly rearmament",[79.3,99.9,73.4]],["D2","Wartime acceleration",[106.1,118.6,73.4]],["D3","Budget fatigue",[19.5,42.3,57.7]],["D4","Shock with under-investment",[28.5,47.7,57.7]]],
+    metrics:[["W","Tungsten","t"],["Ti","Titanium alloys","index"],["Ni","Nickel superalloys","index"],["Marine","Marine nickel alloys","index"]],
+    plead:"Index paths from the segment model (munitions, missiles and aircraft, naval). Tungsten in tonnes, other alloys indexed to 2026 = 100."}
+};
+const scenDesc = {
+  S1:"Airbus and Boeing reach the long-run build rate by 2029. 2035: 1,929 narrow-body and 462 wide-body deliveries.",
+  S2:"Same deliveries as S1, plus titanium per narrow-body rises from 12.5 t to 15 t.",
+  S3:"Supply chain slows the ramp; long-run rate only by 2033. 2035: 1,782 narrow-body and 427 wide-body.",
+  S4:"Same deliveries as S3, plus the higher titanium content of S2.",
+  D1:"NATO budget targets met, no active conflict. Munitions +6.7%/yr, missiles and aircraft +8%/yr, naval +3%/yr to 2029 then +8%/yr.",
+  D2:"Budgets met and an active conflict: munitions ×1.4 and missiles ×1.25 at the 2027–30 peak, tapering to 2035.",
+  D3:"Budget targets missed: munitions +2%/yr, missiles and aircraft +4%/yr, naval ramp two years later.",
+  D4:"Budgets missed but a conflict shock: munitions ×1.2 and missiles ×1.1 at peak."
+};
+// 2026 starting value of each driver, so a % change can be read as a real quantity
+const driverBase = {
+  Aviation:[[1202,"narrow-body aircraft / yr"],[263,"wide-body aircraft / yr"],[null,"12.5 t per narrow-body · 40 t per wide-body"],[null,"2.69 t per narrow-body · 6.04 t per wide-body"]],
+  Defence:[[100,"index (2026 = 100)"],[100,"index (2026 = 100)"],[100,"index (2026 = 100)"]]
+};
+const build = {
+  "Aviation|0":"1,202 narrow-body × 12.5 t + 263 wide-body × 40 t = 25,547 t",
+  "Aviation|1":"1,202 narrow-body × 2.69 t + 263 wide-body × 6.04 t = 4,824 t",
+  "Defence|0":"Defence tungsten demand in 2026, Meticulous Research",
+};
+const copy = {
+  Aviation:{m:"Deliveries × metal content",t:"Commercial aircraft deliveries and engine content set the pace for titanium and nickel superalloys.",
+    st:["Aviation demand for titanium and nickel","superalloys follows aircraft deliveries","and the metal inside each engine."],
+    sb:"A narrow-body carries about 12.5 t of titanium and 2.7 t of engine superalloy; a wide-body about 40 t and 6 t. Moving deliveries or intensity moves tonnage one for one."},
+  Defence:{m:"Budgets, munitions, ships",t:"Rearmament budgets flow into munitions, missiles, aircraft and naval programmes — each with its own alloy mix.",
+    st:["Defence demand is driven by what","budgets buy: munitions, missiles and","aircraft, and naval programmes."],
+    sb:"Tungsten follows munitions most closely. Titanium and nickel superalloys follow missiles and military aircraft. Marine nickel alloys follow shipbuilding, which ramps after 2029."},
+  _:{m:"Illustrative data",t:"Shared prototype data with placeholder 1,000 t/yr baselines. Figures to be replaced with sourced values.",
+    st:null, sb:"Baselines are placeholders from the shared prototype. Use the sliders to see how each alloy responds to its drivers."}
+};
+
+const data = Object.entries(sectors).map(([name,[drivers,alloys]]) => ({
+  name, slug:name.toLowerCase().replace(/[^a-z]+/g,'-'), drivers:drivers.split('|'),
+  alloys: alloys.split('|').map(r => { const [grade,use,links,base,unit,source]=r.split(';');
+    return {grade,use,links:links.split(','),baseline:base?Number(base):1000,unit:unit||'t/yr',source:source||''}; }),
+  changes:Array(10).fill(0), preset:null, last:0, metric:0
+}));
+data.forEach(s=>{ s.sourced=s.alloys.some(a=>a.source); const p=presets[s.name]; if(p){ s.preset=0; p.list[0][2].forEach((v,j)=>s.changes[j]=v); }});
+
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('en',{maximumFractionDigits:0});
+const pct=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(Math.abs(v)%1?1:0)+'%';
+const nn=i=>String(i+1).padStart(2,'0');
+let active=data.findIndex(s=>s.name==='Aviation'), firstPaint=true;
+
+function changeFor(a,ch){ const w=a.links.some(l=>l.includes('*'));
+  return a.links.reduce((s,l)=>{ const [r,k]=l.split('*'); const inv=r.startsWith('~'); const v=ch[Number(inv?r.slice(1):r)]; return s+(inv?-v:v)*(k?Number(k):1); },0)/(w?1:a.links.length); }
+const demandOf=(a,ch)=>Math.max(0,a.baseline*(1+changeFor(a,ch)/100));
+const resp=(s,a)=>{ const w=a.links.some(l=>l.includes('*'));
+  return a.links.map(l=>{ const [r,k]=l.split('*'); const inv=r.startsWith('~'); const name=s.drivers[Number(inv?r.slice(1):r)];
+    const share = w ? Math.round(Number(k||1)*100)+'% ' : Math.round(100/a.links.length)+'% ';
+    return (inv?'− ':'')+share+name.toLowerCase(); }).join(' + '); };
+const drvNames=(s,a)=>a.links.map(l=>{ const [r]=l.split('*'); const inv=r.startsWith('~'); return (inv?'↓ ':'')+s.drivers[Number(inv?r.slice(1):r)]; });
+
+$('inds').innerHTML=data.map((s,i)=>`<button data-i="${i}"><span class="n">${nn(i)}</span><span class="nm">${s.name}</span><span class="st ${s.sourced?'on':''}"></span></button>`).join('');
+document.addEventListener('keydown',e=>{ if(e.target.closest('input')) return; if(e.key==='ArrowRight') go((active+1)%data.length); if(e.key==='ArrowLeft') go((active-1+data.length)%data.length); });
+$('inds').querySelectorAll('button').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+$('prev').onclick=()=>go((active-1+data.length)%data.length);
+$('next').onclick=()=>go((active+1)%data.length);
+function go(i){ location.hash=data[i].slug; }
+
+/* fit the big title to the panel width */
+function fitTitle(){
+  const h=$('h1'), w=h.parentElement.clientWidth; const spans=[...h.children]; if(!spans.length) return;
+  h.style.fontSize='100px'; const widest=Math.max(...spans.map(s=>s.scrollWidth));
+  const lines=spans.length, maxByH=(lines>1?118:150);
+  h.style.fontSize=Math.min(maxByH, Math.floor(w/widest*100*0.93))+'px';
+}
+window.addEventListener('resize',fitTitle);
+
+function splitName(n){ const w=n.split(' '); if(w.length===1) return [n]; if(w.length===2) return w; return [w.slice(0,-1).join(' '), w[w.length-1]]; }
+
+function render(){
+  const s=data[active], p=presets[s.name], c=copy[s.name]||copy._, ph=PHOTO[s.slug];
+  $('inds').querySelectorAll('button').forEach((b,i)=>{ b.setAttribute('aria-current',i===active); if(i===active) b.scrollIntoView({block:'nearest',inline:'nearest'}); });
+  const photo=$('photo');
+  const setPhoto=()=>{ photo.style.backgroundImage=`url("${ph.src}")`; photo.style.backgroundPosition=ph.pos||'center'; };
+  if(firstPaint){ setPhoto(); firstPaint=false; } else { photo.classList.add('fade'); setTimeout(()=>{ setPhoto(); photo.classList.remove('fade'); },280); }
+  $('credit').innerHTML=`Photo: <a href="https://unsplash.com/photos/${ph.id}" target="_blank" rel="noopener">${ph.by}</a> / Unsplash`;
+  $('h1').innerHTML=splitName(s.name).map(t=>`<span>${t}</span>`).join(''); fitTitle();
+  $('mtitle').textContent=`${nn(active)} / ${c.m}`; $('mtext').textContent=c.t;
+
+  $('tagline').textContent=`•• ${s.name} ••`;
+  const st=c.st || [`${s.name} alloys respond to`,`${s.drivers.length} demand drivers across`,`${s.alloys.length} alloy grades.`];
+  $('statement').textContent=st.join(' ');
+  $('stbody').textContent=c.sb;
+
+  // drivers
+  $('scen').innerHTML=p?p.list.map(([k,l],i)=>`<button class="sbtn" aria-pressed="${s.preset===i}" data-i="${i}"><span class="k">${k}</span><span class="l">${l}</span></button>`).join(''):'';
+  $('scen').hidden=!p; $('sdesc').hidden=!p;
+  $('sdesc').textContent = p ? (s.preset!==null ? scenDesc[p.list[s.preset][0]] : 'Custom settings — drivers moved by hand.') : '';
+  $('dnote').hidden = !!p;
+  $('dnote').textContent = 'No sourced data for this industry yet. Every alloy starts at a placeholder 1,000 t/yr and each linked driver counts equally, so the numbers only show direction, not size.';
+  $('scen').querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; s.preset=i; s.last=i; p.list[i][2].forEach((v,j)=>s.changes[j]=v); render(); });
+  const DB=driverBase[s.name];
+  $('drivers').innerHTML=s.drivers.map((d,i)=>`<div class="drv ${s.changes[i]?'moved':''}" id="drv${i}"><label for="r${i}">${nn(i)}  ${d}</label><output id="o${i}">${pct(s.changes[i])}</output>
+    <input id="r${i}" type="range" min="-100" max="200" step="0.1" value="${s.changes[i]}"><span class="dval" id="v${i}"></span></div>`).join('');
+  const dval=i=>{ if(!DB) return 'Placeholder driver — no real starting value yet'; const [b,u]=DB[i]; const c=s.changes[i];
+    return b===null ? `2026: ${u}${c?` → ${pct(c)}`:''}` : `2026: ${fmt.format(b)} ${u}${c?` → 2035 setting: ${fmt.format(b*(1+c/100))}`:''}`; };
+  s.drivers.forEach((_,i)=>$('v'+i).textContent=dval(i));
+  s.drivers.forEach((_,i)=>{ const r=$('r'+i); const paint=()=>{ r.style.setProperty('--p',((+r.value+100)/300*100)+'%'); r.setAttribute('aria-valuetext',pct(+r.value)); }; paint();
+    r.oninput=()=>{ s.changes[i]=+r.value; s.preset=null; $('o'+i).textContent=pct(+r.value); $('v'+i).textContent=dval(i); $('drv'+i).classList.toggle('moved',+r.value!==0); paint();
+      $('scen').querySelectorAll('.sbtn').forEach(b=>b.setAttribute('aria-pressed','false')); if(p) $('sdesc').textContent='Custom settings — drivers moved by hand.'; update(); }; });
+
+  // catalogue
+  $('ccount').textContent=`${s.alloys.length} grades · ${s.sourced?'sourced':'illustrative'}`;
+  $('items').innerHTML=s.alloys.map((a,i)=>`<article class="item">
+    <div class="box"><span class="src cap muted">${a.source?'Sourced':'Illustrative'}</span><span class="chg" id="c${i}"></span><b><span id="d${i}"></span><small>${a.unit}</small></b><span class="fillbar" id="f${i}"></span></div>
+    <div class="no">NO. ${s.name.slice(0,3).toUpperCase()}-${nn(i)}</div><h4>${a.grade}</h4><div class="use">${a.use}</div>
+    <div class="meta"><div><span>2026 baseline</span><span><input id="b${i}" type="number" min="0" step="any" value="${a.baseline}" aria-label="${a.grade} baseline in ${a.unit}"></span></div>
+    <div><span>Responds to</span><span>${resp(s,a)}</span></div></div>
+    <div class="how"><b>Why ${fmt.format(a.baseline)}?</b> ${build[s.name+'|'+i] || (a.unit==='index' ? 'No tonnage source yet, so shown as an index: 2026 = 100.' : (a.source ? a.source : 'Placeholder. No sourced tonnage yet.'))}</div></article>`).join('');
+  s.alloys.forEach((a,i)=>{ const b=$('b'+i); b.oninput=()=>{ a.baseline=Math.max(0,+b.value||0); update(); }; b.onchange=()=>{ b.value=a.baseline; }; });
+
+  // paths chart tabs
+  $('paths-sec').hidden=!p;
+  if(p){ $('plead').textContent=p.plead;
+    $('ctabs').innerHTML=p.metrics.map(([k,l],i)=>`<button class="ctab" aria-pressed="${s.metric===i}" data-i="${i}">${l}</button>`).join('');
+    $('ctabs').querySelectorAll('.ctab').forEach(b=>b.onclick=()=>{ s.metric=+b.dataset.i; render(); }); }
+  document.querySelector('.duo').style.gridTemplateColumns = p ? '' : '1fr'; $('drivers-sec').classList.toggle('solo',!p);
+  update();
+}
+
+function spark(vals,all,w=240,h=96){
+  const flat=all.flat(), mn=Math.min(...flat), mx=Math.max(...flat), pad=(mx-mn)*.08||1;
+  const X=i=>i/(vals.length-1)*w, Y=v=>h-(v-mn+pad)/(mx-mn+2*pad)*h;
+  const path=v=>v.map((y,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    ${all.map(v=>`<path d="${path(v)}" fill="none" stroke="var(--faint)" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/>`).join('')}
+    <path d="${path(vals)} L ${w} ${h} L 0 ${h} Z" fill="var(--accent-soft)" stroke="none"/>
+    <path d="${path(vals)}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <circle cx="${X(vals.length-1)}" cy="${Y(vals[vals.length-1])}" r="3" fill="var(--accent)"/></svg>`;
+}
+
+function bigChart(s,p){
+  const key=p.metrics[s.metric][0], unit=p.metrics[s.metric][2], keys=p.list.map(x=>x[0]);
+  const series=keys.map(k=>TS[s.name][k][key]); const flat=series.flat();
+  const W=720,H=360,L=56,R=110,T=16,B=32; const mn=Math.min(...flat)*0.92, mx=Math.max(...flat)*1.04;
+  const X=i=>L+i/9*(W-L-R), Y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);
+  const ticks=5, grid=Array.from({length:ticks},(_,i)=>mn+(mx-mn)*i/(ticks-1));
+  const sel = s.preset!==null ? s.preset : s.last;
+  let svg=grid.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${fmt.format(v)}</text>`).join('');
+  svg+=YEARS.map((y,i)=> i%3===0||i===9 ? `<text x="${X(i)}" y="${H-10}" text-anchor="middle">${y}</text>`:'').join('');
+  // label collision: sort end values
+  const ends=series.map((v,j)=>({j,y:Y(v[9])})).sort((a,b)=>a.y-b.y); for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<14) ends[i].y=ends[i-1].y+14;
+  const endY=Object.fromEntries(ends.map(e=>[e.j,e.y]));
+  series.forEach((v,j)=>{ const on=j===sel; const d=v.map((y,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)).join(' ');
+    svg+=`<path d="${d}" fill="none" stroke="${on?'var(--accent)':'var(--ink)'}" stroke-width="${on?2.5:1.2}" opacity="${on?1:.35}"/>`;
+    svg+=`<circle cx="${X(9)}" cy="${Y(v[9])}" r="${on?4:2.5}" fill="${on?'var(--accent)':'var(--ink)'}" opacity="${on?1:.5}"/>`;
+    svg+=`<text x="${X(9)+10}" y="${endY[j]+4}" style="fill:${on?'var(--accent)':'var(--muted)'};font-weight:${on?600:400}">${keys[j]}  ${fmt.format(v[9])}</text>`; });
+  $('big').innerHTML=svg;
+  $('legend').innerHTML=p.list.map(([k,l],j)=>`<span style="color:${j===sel?'var(--accent)':'var(--muted)'}"><i style="opacity:${j===sel?1:.5}"></i>${k} ${l}</span>`).join('')+`<span>Unit: ${unit==='t'?'tonnes per year':unit==='index'?'index, 2026 = 100':'aircraft per year'}</span>`;
+}
+
+function update(){
+  const s=data[active], p=presets[s.name];
+  s.alloys.forEach((a,i)=>{ const ch=changeFor(a,s.changes), d=demandOf(a,s.changes);
+    $('d'+i).textContent=fmt.format(d); const c=$('c'+i); c.textContent=pct(ch); c.className='chg '+(ch>0?'up':'');
+    $('f'+i).style.width=Math.min(100,d/(a.baseline*3||1)*100)+'%'; });
+  let base=0, now=0; s.alloys.filter(a=>a.unit==='t/yr').forEach(a=>{ base+=a.baseline; now+=demandOf(a,s.changes); });
+  const tot=base?(now/base-1)*100:0, sel=p&&s.preset!==null?p.list[s.preset]:null;
+  const k=[[s.sourced?"01 / 2026 demand (tonne-based alloys)":"01 / 2026 placeholder total",fmt.format(base),"t/yr"],[sel?"02 / 2035 demand, "+sel[0]:"02 / Demand at current settings",fmt.format(now),"t/yr"],["03 / Change vs 2026",pct(tot),"","acc"],
+    [sel?"04 / Scenario":"04 / Drivers moved", sel?sel[0]:s.changes.filter(v=>v).length+"/"+s.drivers.length, sel?sel[1]:""]];
+  $('kgrid').innerHTML=k.map(([l,v,u,c])=>`<div class="kcard"><span class="cap">${l}</span><b class="${c||''}">${v}${u?`<small>${u}</small>`:''}</b></div>`).join('');
+  $('hstat').innerHTML=`<span class="cap">${sel?sel[0]+' · 2035':'Scenario'} tonnage</span><b>${fmt.format(now)}</b><span class="cap">t/yr · ${pct(tot)} vs 2026</span>`;
+
+  if(p){ const selI=s.preset!==null?s.preset:s.last, key=p.list[selI][0];
+    $('atitle').textContent='Demand analysis, 2026–2035'; $('anote').textContent=`Highlighted path: ${key} ${p.list[selI][1]}. Grey lines show the other three scenarios.`;
+    $('analysis').innerHTML=`<div class="acards">${p.metrics.map(([m,l,u])=>{ const v=TS[s.name][key][m], all=p.list.map(x=>TS[s.name][x[0]][m]); const c=(v[9]/v[0]-1)*100;
+      return `<div class="acard"><span class="t">${l}</span>${spark(v,all)}<span class="pc">${pct(c)}<i class="${c<0?'dn':''}">${c>=0?'↑':'↓'}</i></span><span class="sub">${fmt.format(v[0])} → ${fmt.format(v[9])} ${u==='t'?'t':u==='index'?'(index)':'aircraft'}</span></div>`; }).join('')}</div>`;
+    bigChart(s,p);
+  } else {
+    $('atitle').textContent='Alloy demand vs 2026'; $('anote').textContent='Grey: 2026 baseline. Blue: demand with the current driver settings.';
+    const mx=Math.max(...s.alloys.map(a=>Math.max(a.baseline,demandOf(a,s.changes))))*1.05||1;
+    $('analysis').innerHTML=`<div class="bars">${s.alloys.map(a=>{ const d=demandOf(a,s.changes);
+      return `<div class="brow"><span>${a.grade}</span><div class="btrack"><div class="bbase" style="width:${a.baseline/mx*100}%"></div><div class="bnow" style="width:${d/mx*100}%"></div></div><span class="v">${fmt.format(d)} t/yr</span></div>`; }).join('')}</div>`;
+  }
+}
+$('reset').onclick=()=>{ const s=data[active]; s.changes.fill(0); s.preset=null; render(); };
+function fromHash(){ const i=data.findIndex(s=>s.slug===location.hash.slice(1)); if(i>=0) active=i; render(); }
+window.addEventListener('hashchange',fromHash); fromHash();
+document.fonts && document.fonts.ready.then(fitTitle);
+
+const root=document.documentElement, tb=$('theme');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+const lab=()=>tb.textContent=isDark()?'Light':'Dark'; tb.onclick=()=>{ root.dataset.theme=isDark()?'light':'dark'; lab(); }; lab();
+</script>
+
+</body>
+</html>
