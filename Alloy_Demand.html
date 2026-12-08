@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alloy demand through 2035</title>
+<style>
+:root{font:15px system-ui;color:#182a31;background:#f5f7f7}*{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;gap:16px;background:#13343a;color:white;padding:16px 24px}h1{font-size:19px;margin:0}button,input{font:inherit}button{cursor:pointer;border:1px solid #aebebe;border-radius:7px;background:white;color:#18383d;padding:8px 12px}button:focus-visible,input:focus-visible{outline:3px solid #318a80;outline-offset:2px}#layout{display:flex;min-height:calc(100vh - 68px)}nav{width:215px;flex:none;padding:18px;background:#e4eeed}nav button{display:block;width:100%;margin-bottom:7px;text-align:left;background:transparent;border-color:transparent}nav button[aria-current=true]{background:#176357;color:white}main{min-width:0;flex:1;padding:22px;max-width:1300px}.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.tools p{margin:0;flex:1;min-width:230px;color:#43595e}.tables{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}.panel{border:1px solid #dce5e4;border-radius:9px;background:white;overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #edf1f1}thead{background:#e8f1ef}td:last-child,th:last-child{text-align:right}tbody tr:last-child td{border:0}input{width:77px;border:1px solid #bacac9;border-radius:5px;padding:5px}output{font-variant-numeric:tabular-nums;font-weight:650}.up{color:#086c51}.down{color:#a44139}@media(max-width:950px){.tables{grid-template-columns:1fr}}@media(max-width:600px){#layout{display:block}nav{width:auto;display:flex;flex-wrap:wrap;gap:5px}nav button{width:auto;margin:0}main{padding:12px}}[hidden]{display:none!important}
+
+.sliders,.cards{display:grid;gap:12px}
+.sliders{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-bottom:22px}
+.driver,.card{border:1px solid #dce5e4;border-radius:9px;background:white;padding:12px}
+.driver{display:grid;grid-template-columns:1fr auto;align-items:start;gap:8px}
+.driver output{color:#176357;white-space:nowrap}
+.driver input{width:100%;grid-column:1/-1;margin:0;accent-color:#176357}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+.card{aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.card .use,.card label{font-size:13px;color:#43595e}
+.card .demand{font-size:clamp(17px,2vw,25px);color:#176357}
+.card label{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.card input{width:82px}
+</style>
+<header><button id="toggle" aria-controls="industries" aria-expanded="true">Hide industries</button><h1>Alloy demand through 2035</h1></header>
+<div id="layout">
+<nav id="industries" aria-label="Industries"></nav>
+<main>
+<div class="tools"><p id="method">Move the sliders to change demand. Each alloy starts with an illustrative 1,000 t/yr baseline you can edit.</p><button id="reset">Reset sliders</button></div>
+<div id="drivers" class="sliders"></div>
+<div id="alloys" class="cards"></div>
+</main></div>
+<script>
+const sectors = {
+"Automotive": [
+"Battery electric cars|Plug in hybrids|Conventional hybrids|Petrol and diesel vehicles|Electric trucks and buses|SUV and pickup production|Motors per electric vehicle|Aluminium per battery enclosure|Vehicles using hot stamped steel|Turbocharged engines",
+"NOES motor steel;Traction motor laminations;0,1,2,4,6|AA 6063;Battery enclosure rails;0,1,4,7|AA 6082;Battery enclosure frames;0,1,4,7|A356;Cast wheels;0,1,2,3,5|22MnB5;Crash structures;0,1,2,3,5,8|AA 2618;Forged pistons;1,2,3,9|Alloy 751;Exhaust valves;1,2,3,9|C7025;Electrical connectors;0,1,2,4"],
+"Oil and Gas": [
+"New wells|Deepwater projects|High pressure wells|Sour gas wells|New subsea pipelines|LNG liquefaction capacity|LNG carriers built|Refinery upgrades|New offshore platforms|Equipment replacements",
+"Alloy 625;Clad linepipe;1,3,4,8,9|Alloy 825;Corrosion resistant tubing;0,2,3,7,9|Duplex 2205;Subsea process pipe;1,4,8,9|Super duplex 2507;Seawater systems;1,8,9|Alloy 718;Downhole components;0,2,3|Invar 36;LNG tank membranes;5,6|9% nickel steel;LNG storage tanks;5|316L stainless;Process piping;5,7,8,9"],
+"Energy Technology": [
+"New large nuclear reactors|New small modular reactors|Nuclear fuel replacements|Steam generator replacements|Gas turbines installed|Turbine part replacements|High temperature gas turbines|High temperature steam capacity|Geothermal wells|Waste to energy plants",
+"Alloy 690;Steam generator tubes;0,1,3|Zircaloy 4;Fuel cladding;0,1,2|Alloy 617;Combustor liners;4,5,6|Alloy 740H;High temperature steam piping;7|Alloy 625;Corrosion resistant tubing and overlays;8,9|Alloy 718;Turbine discs;4,5,6|Grade 91 steel;Steam piping;7|316L stainless;Auxiliary piping;0,1,8,9"],
+"Electronics": [
+"Smartphones produced|OLED panels produced|Average OLED panel area|New OLED mask lines|Semiconductor packages produced|Packages using metal leadframes|Servers produced|Power modules produced|Connectors per device|Connectors using high strength alloys",
+"Invar 36;OLED deposition masks;1,2,3|C7025;Connector spring contacts;0,6,8,9|C194;Leadframes;4,5,7|C151;Leadframes;4,5|C17200;Spring contacts;6,8,9|C52100;Connector terminals;0,6,8|Alloy 42;Precision leadframes;4,5|CuCrZr;Production welding electrodes;0,7"],
+"Chemical Processing": [
+"New specialty chemical plants|Petrochemical capacity added|Fertiliser capacity added|Chlorine processing capacity|Acid production capacity|Battery refining capacity|High temperature processes|Highly corrosive processes|Equipment using upgraded alloys|Reactors and exchangers replaced",
+"Alloy C276;Reactors and vessels;0,3,4,7,8,9|Alloy 625;Heat exchanger tubing;1,6,7,8,9|316L stainless;Tanks and pipes;0,1,2,5,9|Titanium Grade 7;Heat exchanger tubing;3,4,7,8,9|Alloy 825;Acid service piping;4,5,7,8|904L stainless;Acid service vessels;4,7,8|Duplex 2205;Process piping;1,2,5,9|Zirconium 702;Corrosion resistant vessels;4,7,8,9"],
+"Aviation": [
+"Narrow body aircraft delivered|Wide body aircraft delivered|Regional aircraft delivered|Business jets delivered|Helicopters delivered|Spare engines ordered|Engine overhauls|New high temperature engines|Titanium per aircraft|Metal structures switching to composites",
+"Alloy 718;Turbine discs;0,1,2,3,4,5,6|René 80;Turbine blades;0,1,2,4,5,6,7|CMSX 4;Turbine blades;1,5,6,7|Ti 6Al 4V;Compressor and airframe parts;0,1,2,3,4,8|7075 aluminium;Airframe structure;0,1,2,3,4,~9|2024 aluminium;Airframe skins;0,1,2,3,4,~9|7050 aluminium;Structural forgings;0,1,3,~9|Ti 6 2 4 2;Hot compressor parts;0,1,5,6,7"],
+"Medical": [
+"Hip replacements|Knee replacements|Repeat joint surgeries|Dental implants placed|Spinal fusion procedures|Fracture surgeries|Procedures using self expanding stents|Heart valve procedures|Surgical instruments produced|Implants switching to titanium",
+"Ti 6Al 4V ELI;Joint stems and fixation;0,1,2,4,5,9|Titanium Grade 4;Dental implant fixtures;3,9|CoCrMo F75;Joint bearing surfaces;0,1,2,~9|Nitinol;Stents and valve frames;6,7|316L stainless;Fixation hardware;4,5,~9|Custom 455;Surgical instruments;8|17 4 PH stainless;Surgical instruments;8|Ti 6Al 7Nb;Orthopaedic implants;0,2,4,5,9"],
+"Defence": [
+"Military aircraft orders|Military aircraft engine overhauls|Military fleet vehicle orders|Naval vessels ordered|Naval vessel refits|Military communications equipment orders|Vehicle fleet servicing|Logistics facility upgrades|Aircraft airframe maintenance|Replacement electrical connectors",
+"Nickel superalloys;Aircraft engine inventory;0,1|Titanium alloys;Aircraft maintenance and production;0,8|High strength steels;Vehicle fleet demand;2,6|Marine steels;Shipbuilding and refits;3,4|Duplex stainless steels;Marine service equipment;3,4|Copper nickel alloys;Ship piping inventory;3,4|High strength copper alloys;Electrical connector inventory;5,7,9|Structural aluminium alloys;Vehicle and facility demand;2,6,7"]
+};
+
+const data = Object.entries(sectors).map(([name, [drivers, alloys]]) => ({
+  name,
+  drivers: drivers.split('|'),
+  alloys: alloys.split('|').map(row => {
+    const [grade, use, links] = row.split(';');
+    return {grade, use, links: links.split(','), baseline: 1000};
+  }),
+  changes: Array(10).fill(0)
+}));
+const byId = id => document.getElementById(id);
+const nav = byId('industries');
+const toggle = byId('toggle');
+let active = 0;
+
+const tonnes = new Intl.NumberFormat('en', {maximumFractionDigits: 1});
+
+function update() {
+  const {alloys, changes} = data[active];
+  alloys.forEach(({links, baseline}, i) => {
+    const change = links.reduce((sum, link) => {
+      const inverse = link.startsWith('~');
+      const value = changes[Number(inverse ? link.slice(1) : link)];
+      return sum + (inverse ? -value : value);
+    }, 0) / links.length;
+    const demand = Math.max(0, baseline * (1 + change / 100));
+    byId('demand' + i).textContent = tonnes.format(demand) + ' t/yr';
+  });
+}
+
+function show(index) {
+  active = index;
+  const sector = data[index];
+  Array.from(nav.children).forEach((button, i) => button.setAttribute('aria-current', i === index));
+  byId('drivers').innerHTML = sector.drivers.map((label, i) =>
+    `<div class="driver"><label for="driver${i}">${label}</label><output for="driver${i}" id="change${i}"></output><input id="driver${i}" type="range" min="-100" max="200" step="1" value="${sector.changes[i]}"></div>`
+  ).join('');
+  byId('alloys').innerHTML = sector.alloys.map(({grade, use, baseline}, i) =>
+    `<article class="card"><strong>${grade}</strong><span class="use">${use}</span><output class="demand" id="demand${i}" aria-label="${grade} scenario demand"></output><label>Baseline <input type="number" min="0" step="any" value="${baseline}" id="base${i}" aria-label="${grade} baseline in tonnes per year"> t/yr</label></article>`
+  ).join('');
+  sector.drivers.forEach((_, i) => {
+    const slider = byId('driver' + i);
+    const value = byId('change' + i);
+    function displayChange() {
+      const change = Number(slider.value);
+      sector.changes[i] = change;
+      value.textContent = (change > 0 ? '+' : '') + change + '%';
+      slider.setAttribute('aria-valuetext', value.textContent);
+    }
+    displayChange();
+    slider.addEventListener('input', () => { displayChange(); update(); });
+  });
+  sector.alloys.forEach((alloy, i) => {
+    const input = byId('base' + i);
+    input.addEventListener('input', () => {
+      alloy.baseline = Math.max(0, Number(input.value) || 0);
+      update();
+    });
+    input.addEventListener('change', () => { input.value = alloy.baseline; });
+  });
+  update();
+}
+
+data.forEach(({name}, index) => {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.addEventListener('click', () => show(index));
+  nav.append(button);
+});
+toggle.addEventListener('click', () => {
+  nav.hidden = !nav.hidden;
+  toggle.textContent = nav.hidden ? 'Show industries' : 'Hide industries';
+  toggle.setAttribute('aria-expanded', !nav.hidden);
+});
+byId('reset').addEventListener('click', () => {
+  data[active].changes.fill(0);
+  show(active);
+});
+show(0);
+</script>
+</html>
